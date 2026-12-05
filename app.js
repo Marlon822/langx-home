@@ -25,7 +25,8 @@ const SITE_CONFIG = {
   shippingFee: '',         // 配送费用（未提供，需客服确认）
   shippingTime: '',        // 配送时效（未提供，需客服确认）
   installation: '',        // 安装服务（未提供，需客服确认）
-  inquiryEndpoint: ''      // 留空 = 表单只生成本地文本，不向任何服务器发送
+  inquiryEndpoint: 'https://formsubmit.co/ajax/langxong@outlook.com',
+  ga4Id: ''                // 填入 G-XXXXXXXXXX 后自动加载 GA4 并上报询盘事件
 };
 
 /* =======================================================================
@@ -212,21 +213,25 @@ const I18N = {
     "contact.ship": "สอบถามข้อมูลการจัดส่ง",
     "contact.ship.desc": "ส่งรหัสสินค้า จำนวน และพื้นที่จัดส่งให้เจ้าหน้าที่ทาง LINE หรืออีเมล เพื่อยืนยันพื้นที่ ค่าจัดส่ง ระยะเวลา และบริการประกอบก่อนสั่งซื้อ",
     "contact.form.title": "แบบฟอร์มสอบถามสินค้า",
-    "contact.form.desc": "กรอกข้อมูลแล้วระบบจะจัดทำข้อความสอบถามให้คัดลอกไปส่งผ่านช่องทางติดต่อของคุณ",
+    "contact.form.desc": "กรอกข้อมูลแล้วส่งให้ทีมงานโดยตรง เราจะตอบกลับผ่าน LINE หรืออีเมลที่คุณระบุ",
     "form.name": "ชื่อผู้ติดต่อ",
     "form.channel": "ช่องทางติดต่อกลับ (โทร / LINE / อีเมล)",
     "form.product": "สินค้าที่สนใจ",
     "form.qty": "จำนวน",
     "form.area": "พื้นที่จัดส่ง",
     "form.note": "หมายเหตุเพิ่มเติม",
-    "form.submit": "จัดทำข้อความสอบถาม",
+    "form.submit": "ส่งข้อความสอบถาม",
     "form.opt.none": "ไม่ระบุ",
     "form.opt.list": "ใช้รายการสอบถาม ({n} รายการ)",
     "form.result": "ข้อความสอบถามที่จัดทำแล้ว",
     "form.copy": "คัดลอกข้อความ",
     "form.copied": "คัดลอกแล้ว",
-    "form.demo": "แบบฟอร์มนี้สร้างข้อความสอบถามบนเครื่องของคุณ กรุณาส่งให้เราทาง LINE หรืออีเมล",
+    "form.demo": "ข้อความของคุณถูกส่งแล้ว ทีมงานจะติดต่อกลับผ่านช่องทางที่คุณระบุ",
     "form.sent": "ส่งข้อความสอบถามเรียบร้อยแล้ว",
+    "form.sending": "กำลังส่งข้อความสอบถาม...",
+    "form.error": "ส่งไม่สำเร็จ กรุณาลองอีกครั้งหรือติดต่อเราทาง LINE",
+    "form.successTitle": "ส่งข้อความสอบถามเรียบร้อยแล้ว",
+    "form.successDesc": "ทีมงานจะตอบกลับผ่าน LINE หรืออีเมลที่คุณระบุ",
     "form.mini": "รายการสอบถามของคุณ",
     "form.mini.empty": "ยังไม่มีสินค้าในรายการ",
     "form.mini.use": "นำรายการไปกรอกในแบบฟอร์ม",
@@ -452,21 +457,25 @@ const I18N = {
     "contact.ship": "Delivery enquiry",
     "contact.ship.desc": "Send us the item, quantity and delivery area via LINE or email. We will confirm coverage, fee, lead time and assembly before you order.",
     "contact.form.title": "Product enquiry form",
-    "contact.form.desc": "Fill in the form to generate a message you can copy and send to our team",
+    "contact.form.desc": "Send your enquiry directly to our team. We will reply by LINE or email at the channel you provide.",
     "form.name": "Your name",
     "form.channel": "Preferred reply channel",
     "form.product": "Product of interest",
     "form.qty": "Quantity",
     "form.area": "Delivery area",
     "form.note": "Additional notes",
-    "form.submit": "Generate enquiry",
+    "form.submit": "Send enquiry",
     "form.opt.none": "Not specified",
     "form.opt.list": "Use my enquiry list ({n} items)",
     "form.result": "Your enquiry message",
     "form.copy": "Copy message",
     "form.copied": "Copied",
-    "form.demo": "This form creates a ready-to-copy message on your device. Please send it to us via LINE or email.",
+    "form.demo": "Your enquiry has been sent. Our team will reply through the channel you provided.",
     "form.sent": "Your enquiry has been submitted",
+    "form.sending": "Sending your enquiry...",
+    "form.error": "Could not send. Please try again or contact us on LINE.",
+    "form.successTitle": "Your enquiry has been submitted",
+    "form.successDesc": "Our team will reply by LINE or email at the channel you provided.",
     "form.mini": "My enquiry list",
     "form.mini.empty": "Your list is empty",
     "form.mini.use": "Use list in form",
@@ -692,21 +701,25 @@ const I18N = {
     "contact.ship": "配送信息咨询",
     "contact.ship.desc": "请把商品编号、数量与收货区域通过 LINE 或邮箱发给客服，下单前确认配送范围、运费、时效与组装服务。",
     "contact.form.title": "商品询盘表单",
-    "contact.form.desc": "填写后生成一段可复制的询盘文本，通过你的联系方式渠道发送给客服",
+    "contact.form.desc": "填写后直接发送给客服，我们会通过你留下的 LINE 或邮箱回复",
     "form.name": "联系人",
     "form.channel": "回复方式（电话 / LINE / 邮箱）",
     "form.product": "意向商品",
     "form.qty": "数量",
     "form.area": "配送区域",
     "form.note": "补充说明",
-    "form.submit": "生成询盘内容",
+    "form.submit": "提交询盘",
     "form.opt.none": "未指定",
     "form.opt.list": "使用咨询清单（{n} 款）",
     "form.result": "已生成的询盘内容",
     "form.copy": "复制内容",
     "form.copied": "已复制",
-    "form.demo": "表单会在本机生成可复制的询盘内容，请通过 LINE 或邮箱发送给客服",
+    "form.demo": "询盘已发送，客服会通过你留下的渠道回复",
     "form.sent": "询盘已提交",
+    "form.sending": "正在提交询盘...",
+    "form.error": "提交失败，请重试或通过 LINE 联系我们",
+    "form.successTitle": "询盘已提交",
+    "form.successDesc": "客服会通过你留下的 LINE 或邮箱回复",
     "form.mini": "我的咨询清单",
     "form.mini.empty": "清单中还没有商品",
     "form.mini.use": "把清单带入表单",
@@ -1519,10 +1532,10 @@ function renderContact(params) {
           '<textarea class="field" name="note" placeholder="' + esc(t('form.note')) + '"></textarea></div>' +
       '</div><button class="btn btn-primary btn-block" type="submit">' + esc(t('form.submit')) +
         ' <span data-icon="arrowRight"></span></button></form>' +
-      '<div class="form-result" id="formResult"><h4>' + esc(t('form.result')) + '</h4>' +
+      '<div class="form-result" id="formResult" aria-live="polite"><h4 id="formResultTitle">' + esc(t('form.result')) + '</h4>' +
         '<pre id="formResultText"></pre><div class="btn-row">' +
         '<button class="btn btn-outline btn-sm" type="button" id="copyResult"><span data-icon="copy"></span> ' + esc(t('form.copy')) + '</button></div>' +
-        '<p class="fineprint" style="margin-top:12px">' + esc(t('form.demo')) + '</p></div>' +
+        '<p class="fineprint" id="formResultHint" style="margin-top:12px"></p></div>' +
       '<div class="mini-list"><h4>' + esc(t('form.mini')) + '</h4><ul id="miniList"></ul>' +
         '<button class="btn btn-ghost btn-sm" type="button" id="useList">' + esc(t('form.mini.use')) + '</button></div>' +
     '</div></div>' +
@@ -1717,6 +1730,9 @@ function applySeoMeta(route, title, product) {
   seoNode('meta', { property: 'og:description', content: desc });
   seoNode('meta', { property: 'og:url', content: canonical });
   seoNode('meta', { property: 'og:image', content: heroImage });
+  seoNode('meta', { property: 'og:image:width', content: '1200' });
+  seoNode('meta', { property: 'og:image:height', content: '630' });
+  seoNode('meta', { property: 'og:image:alt', content: title });
   seoNode('meta', { property: 'og:locale', content: ogLocale });
   seoNode('meta', { name: 'twitter:card', content: 'summary_large_image' });
   seoNode('meta', { name: 'twitter:title', content: title });
@@ -1728,7 +1744,18 @@ function applySeoMeta(route, title, product) {
     name: DATA.brand,
     url: 'https://langxhome.com/',
     logo: absUrl('/' + DATA.logo.replace(/^\//, '')),
+    image: absUrl('/og-image.png'),
+    foundingDate: '2000',
+    description: SEO_DESC[route.lang].about,
     email: SITE_CONFIG.contactEmail,
+    telephone: SITE_CONFIG.contactLine,
+    contactPoint: {
+      '@type': 'ContactPoint',
+      contactType: 'customer service',
+      telephone: SITE_CONFIG.contactLine,
+      email: SITE_CONFIG.contactEmail,
+      availableLanguage: ['th', 'en', 'zh']
+    },
     address: {
       '@type': 'PostalAddress',
       streetAddress: SITE_CONFIG.contactAddress,
@@ -1875,6 +1902,11 @@ function toast(msg) {
   el.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), 2300);
+}
+function trackEvent(name, params) {
+  try {
+    if (window.dataLayer) window.dataLayer.push(Object.assign({ event: name }, params || {}));
+  } catch (err) { /* 追踪失败不影响表单 */ }
 }
 function showScrim(show) { document.getElementById('scrim').classList.toggle('open', show); }
 function closeMobileMenu() {
@@ -2179,7 +2211,7 @@ function bindEvents() {
   });
 
   // 表单提交
-  document.addEventListener('submit', e => {
+  document.addEventListener('submit', async e => {
     if (e.target.id !== 'inquiryForm') return;
     e.preventDefault();
     const form = e.target;
@@ -2187,13 +2219,63 @@ function bindEvents() {
     const channel = form.elements.channel.value.trim();
     if (!name || !channel) { toast(t('form.required')); return; }
     const text = buildInquiryText(form);
-    document.getElementById('formResultText').textContent = text;
-    document.getElementById('formResult').classList.add('show');
-    if (SITE_CONFIG.inquiryEndpoint) {
-      fetch(SITE_CONFIG.inquiryEndpoint, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text: text, brand: 'LANGX HOME' })
-      }).then(() => toast(t('form.sent'))).catch(() => toast(t('form.demo')));
+    const result = document.getElementById('formResult');
+    const resultTitle = document.getElementById('formResultTitle');
+    const resultText = document.getElementById('formResultText');
+    const resultHint = document.getElementById('formResultHint');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (!result || !resultText) return;
+    resultText.textContent = text;
+    if (resultTitle) resultTitle.textContent = t('form.result');
+    if (resultHint) resultHint.textContent = '';
+    result.classList.add('show');
+    if (!SITE_CONFIG.inquiryEndpoint) { toast(t('form.sent')); return; }
+
+    if (submitBtn) {
+      submitBtn.dataset.original = submitBtn.innerHTML;
+      submitBtn.disabled = true;
+      submitBtn.textContent = t('form.sending');
+    }
+    const q = new URLSearchParams(location.search);
+    const payload = {
+      _subject: 'LANGX HOME enquiry - ' + name,
+      _template: 'table',
+      _captcha: 'false',
+      name: name,
+      channel: channel,
+      product: form.elements.product.value,
+      qty: form.elements.qty.value,
+      area: form.elements.area.value,
+      note: form.elements.note.value,
+      lang: state.lang,
+      page: location.href,
+      source: q.get('utm_source') || document.referrer || 'direct',
+      utm_medium: q.get('utm_medium') || '',
+      utm_campaign: q.get('utm_campaign') || '',
+      message: text
+    };
+    try {
+      const res = await fetch(SITE_CONFIG.inquiryEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.status === 'error') throw new Error(data.message || ('HTTP ' + res.status));
+      if (resultTitle) resultTitle.textContent = t('form.successTitle');
+      if (resultHint) resultHint.textContent = t('form.successDesc');
+      toast(t('form.sent'));
+      trackEvent('generate_lead', { method: 'form', lang: state.lang, source: payload.source });
+    } catch (err) {
+      if (resultTitle) resultTitle.textContent = t('form.error');
+      if (resultHint) resultHint.textContent = t('form.demo');
+      toast(t('form.error'));
+      trackEvent('form_submit_error', { lang: state.lang, reason: String(err).slice(0, 80) });
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        if (submitBtn.dataset.original) submitBtn.innerHTML = submitBtn.dataset.original;
+      }
     }
   });
 
@@ -2216,6 +2298,16 @@ function bindEvents() {
   if (!DATA || !DATA.products || !DATA.products.length) {
     APP.innerHTML = '<div class="container" style="padding:80px 0">数据文件 data/products.js 未加载，请先运行 tools/build_assets.py。</div>';
     return;
+  }
+  if (SITE_CONFIG.ga4Id) {
+    const ga = document.createElement('script');
+    ga.async = true;
+    ga.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(SITE_CONFIG.ga4Id);
+    document.head.appendChild(ga);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', SITE_CONFIG.ga4Id);
   }
   mountIcons(document);
   applyStaticI18n();

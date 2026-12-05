@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/:path((?!assets/|data/|robots\\.txt|sitemap.*\\.xml).*)",
+      "source": "/:path((?!assets/|data/|robots\\.txt|sitemap.*\\.xml|og-image\\.png|th/|en/|zh/).*)",
       "destination": "/index.html"
     }
   ],
