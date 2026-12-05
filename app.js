@@ -814,6 +814,13 @@ function materialText(p) {
   const m = p.material || {};
   return m[state.lang] || m.th || t('ph.ask');
 }
+function productTitle(p) {
+  if (!p) return '';
+  if (state.lang === 'th') return p.titleTh || p.code || p.id;
+  const cat = catName(catById(p.category));
+  const code = p.nameCode || p.code || p.id;
+  return code + (cat ? ' · ' + cat : '');
+}
 function imgOf(p, i) { return p.images[i] || p.images[0]; }
 function sizeOrTba(p) { return p.size ? esc(p.size) : t('ph.tba'); }
 function stockText(p) {
@@ -821,6 +828,86 @@ function stockText(p) {
   if (p.stock === 0) return t('card.stockAsk');
   return t('card.stock') + ' ' + p.stock;
 }
+
+/* 真实 URL 路由：/{lang}/{view}/{slug}/，不使用 # 片段切换内容 */
+const LANG_CODES = ['th', 'en', 'zh'];
+const HTML_LANG = { th: 'th', en: 'en', zh: 'zh-CN' };
+let currentRoute = { lang: 'th', view: 'home', parts: [], params: new URLSearchParams(), pathname: '/th/' };
+
+function buildPath(lang, view, parts, query) {
+  const seg = ['', lang];
+  if (view === 'shop') {
+    seg.push('shop');
+    if (parts && parts[0]) seg.push(parts[0]);
+  } else if (view === 'products') {
+    seg.push('products');
+    if (parts && parts[0]) seg.push(parts[0]);
+  } else if (view === 'about' || view === 'contact') {
+    seg.push(view);
+  }
+  let path = seg.join('/') + '/';
+  if (query) path += '?' + String(query).replace(/^\?/, '');
+  return path;
+}
+
+function legacyHashToPath(hash, lang) {
+  const raw = String(hash || '').replace(/^#/, '');
+  const qi = raw.indexOf('?');
+  const path = qi >= 0 ? raw.slice(0, qi) : raw;
+  const query = qi >= 0 ? raw.slice(qi + 1) : '';
+  const segs = path.split('/').filter(Boolean);
+  const params = new URLSearchParams(query);
+  if (!segs.length) return buildPath(lang, 'home');
+  if (segs[0] === 'shop') {
+    const cat = params.get('cat');
+    const parts = cat && cat !== 'all' ? [cat] : [];
+    const rest = new URLSearchParams();
+    if (params.get('q')) rest.set('q', params.get('q'));
+    if (params.get('sort')) rest.set('sort', params.get('sort'));
+    return buildPath(lang, 'shop', parts, rest.toString());
+  }
+  if (segs[0] === 'product' && segs[1]) return buildPath(lang, 'products', [segs[1]]);
+  if (segs[0] === 'about' || segs[0] === 'contact') return buildPath(lang, segs[0], [], query);
+  return buildPath(lang, 'home');
+}
+
+function parseLocation() {
+  if ((location.hash || '').indexOf('#/') === 0) {
+    history.replaceState(null, '', legacyHashToPath(location.hash, state.lang));
+  }
+  let segs = location.pathname.split('/').filter(Boolean);
+  let lang = LANG_CODES.indexOf(segs[0]) >= 0 ? segs.shift() : null;
+  if (!lang) {
+    lang = LANG_CODES.indexOf(localStorage.getItem('langx.lang')) >= 0
+      ? localStorage.getItem('langx.lang') : 'th';
+    history.replaceState(null, '', buildPath(lang, segs[0] || 'home', segs.slice(1), location.search.slice(1)));
+  }
+  state.lang = lang;
+  localStorage.setItem('langx.lang', lang);
+  const params = new URLSearchParams(location.search.replace(/^\?/, ''));
+  let view = 'home';
+  let parts = [];
+  if (segs[0] === 'shop') { view = 'shop'; parts = segs[1] ? [segs[1]] : []; }
+  else if (segs[0] === 'products') { view = 'products'; parts = segs[1] ? [segs[1]] : []; }
+  else if (segs[0] === 'about' || segs[0] === 'contact') { view = segs[0]; }
+  currentRoute = { lang: lang, view: view, parts: parts, params: params, pathname: location.pathname };
+  return currentRoute;
+}
+
+function rewriteLinks(root) {
+  root.querySelectorAll('a[href^="#/"]').forEach(a => {
+    a.setAttribute('href', legacyHashToPath(a.getAttribute('href'), state.lang));
+  });
+}
+
+function navigate(url, replace) {
+  if (replace) history.replaceState(null, '', url);
+  else history.pushState(null, '', url);
+  render();
+}
+
+function absUrl(path) { return location.origin + path; }
+
 function materialShort(p) { return materialText(p); }
 function priceHTML(p) {
   if (p.price == null) {
@@ -1409,7 +1496,8 @@ function applyStaticI18n() {
   document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
     el.setAttribute('placeholder', t(el.dataset.i18nPlaceholder));
   });
-  document.documentElement.lang = { th: 'th', en: 'en', zh: 'zh-CN' }[state.lang] || 'th';
+  document.documentElement.lang = HTML_LANG[state.lang] || 'th';
+  rewriteLinks(document);
   const label = document.getElementById('langLabel');
   if (label) label.textContent = { th: 'TH', en: 'EN', zh: '中' }[state.lang] || 'TH';
   document.querySelectorAll('#langMenu [data-lang]').forEach(el => {
@@ -1422,51 +1510,215 @@ function setLang(lang) {
   const btn = document.getElementById('langBtn');
   if (menu) menu.classList.remove('open');
   if (btn) btn.setAttribute('aria-expanded', 'false');
-  if (['th', 'en', 'zh'].indexOf(lang) < 0 || lang === state.lang) return;
+  if (LANG_CODES.indexOf(lang) < 0 || lang === state.lang) return;
   saveFormDraft();
+  const route = currentRoute;
+  const target = buildPath(lang, route.view, route.parts, route.params.toString());
+  history.pushState(null, '', target);
   state.lang = lang;
   localStorage.setItem('langx.lang', lang);
   applyStaticI18n(); renderDropdown(); renderMobileNav(); renderFooter(); renderInquiry(); render();
 }
 
 function updateNav(view) {
-  const key = view === 'product' ? 'shop' : view;
+  const key = view === 'products' ? 'shop' : view;
   document.querySelectorAll('[data-nav]').forEach(el => {
     el.classList.toggle('active', el.dataset.nav === key);
   });
 }
 
-function render() {
-  const raw = (location.hash || '#/').replace(/^#/, '');
-  const [path, query] = raw.split('?');
-  const params = new URLSearchParams(query || '');
-  const parts = path.split('/').filter(Boolean);
-  const view = parts[0] || 'home';
+const SEO_DESC = {
+  th: {
+    home: 'LANGX HOME เฟอร์นิเจอร์สำหรับบ้าน ครบทั้งเตียงนอน ตู้ข้างเตียง โต๊ะเครื่องแป้ง และเก้าอี้ พร้อมราคาเป็นเงินบาทและช่องทางสอบถามผ่าน LINE',
+    shop: 'เลือกเฟอร์นิเจอร์บ้านจาก LANGX HOME ทั้งเตียงนอน ตู้ข้างเตียง โต๊ะเครื่องแป้ง และเก้าอี้ แสดงราคาเป็นเงินบาท สอบถามรายละเอียดและการจัดส่งได้เลย',
+    about: 'ทำความรู้จัก LANGX HOME แบรนด์เฟอร์นิเจอร์บ้านที่ก่อตั้งปี 2000 ด้วยผลิตภัณฑ์ครบทั้งเตียงนอน ตู้ข้างเตียง โต๊ะเครื่องแป้ง และเก้าอี้',
+    contact: 'ติดต่อ LANGX HOME เพื่อสอบถามราคา ขนาด วัสดุ และการจัดส่งเฟอร์นิเจอร์ในกรุงเทพมหานคร ผ่าน LINE อีเมล หรือที่อยู่หน้าร้าน'
+  },
+  en: {
+    home: 'LANGX HOME home furniture in Thailand: beds, bedside tables, dressing tables and chairs, with THB prices and local LINE support.',
+    shop: 'Browse LANGX HOME furniture in Thailand: beds, bedside tables, dressing tables and chairs. Prices in THB, with local inquiry and delivery support.',
+    about: 'Learn about LANGX HOME, founded in 2000, and our bedroom furniture range covering beds, bedside tables, dressing tables and chairs.',
+    contact: 'Contact LANGX HOME in Bangkok for prices, sizes, materials and furniture delivery across Thailand via LINE, email or our local address.'
+  },
+  zh: {
+    home: 'LANGX HOME 泰国家具选品，涵盖床、床头柜、梳妆台与休闲椅，泰铢标价，支持 LINE 与邮箱咨询。',
+    shop: '浏览 LANGX HOME 泰国家具商品：床、床头柜、梳妆台与休闲椅，泰铢标价，支持本地咨询与配送咨询。',
+    about: '了解 LANGX HOME：2000 年创立，专注卧室家具，覆盖床、床头柜、梳妆台与休闲椅四大品类。',
+    contact: '联系曼谷 LANGX HOME，咨询家具价格、尺寸、材质与配送安排，可通过 LINE、邮箱或本地地址联系我们。'
+  }
+};
 
-  state.shop.cat = params.get('cat') || 'all';
+function seoDescription(route, product) {
+  if (route.view === 'products' && product) {
+    const price = product.price != null ? ' ' + thb(product.price) : '';
+    const cat = catById(product.category);
+    return String(productTitle(product) || product.code || 'LANGX HOME').slice(0, 150) + price +
+      ' · ' + (catName(cat) || 'LANGX HOME') + ' · LANGX HOME';
+  }
+  if (route.view === 'shop' && route.parts[0]) {
+    return catName(catById(route.parts[0])) + ' · ' + SEO_DESC[route.lang].shop;
+  }
+  return SEO_DESC[route.lang][route.view] || SEO_DESC[route.lang].home;
+}
+
+function seoNode(tag, attrs, text) {
+  const el = document.createElement(tag);
+  Object.keys(attrs || {}).forEach(k => el.setAttribute(k, attrs[k]));
+  if (text != null) el.textContent = text;
+  el.setAttribute('data-seo', '1');
+  document.head.appendChild(el);
+  return el;
+}
+
+function jsonNode(name, data) {
+  const el = document.createElement('script');
+  el.type = 'application/ld+json';
+  el.setAttribute('data-seo', name);
+  el.textContent = JSON.stringify(data);
+  document.head.appendChild(el);
+}
+
+function applySeoMeta(route, title, product) {
+  document.querySelectorAll('[data-seo]').forEach(el => el.remove());
+  const desc = seoDescription(route, product);
+  const canonical = absUrl(location.pathname);
+  const ogLocale = { th: 'th_TH', en: 'en_US', zh: 'zh_CN' }[route.lang] || 'th_TH';
+  const heroImage = product && product.images && product.images.length
+    ? absUrl('/' + product.images[0].url.replace(/^\//, ''))
+    : absUrl('/' + DATA.logo.replace(/^\//, ''));
+
+  seoNode('meta', { name: 'description', content: desc });
+  seoNode('link', { rel: 'canonical', href: canonical });
+  LANG_CODES.forEach(lang => {
+    seoNode('link', {
+      rel: 'alternate', hreflang: HTML_LANG[lang],
+      href: absUrl(buildPath(lang, route.view, route.parts))
+    });
+  });
+  seoNode('link', { rel: 'alternate', hreflang: 'x-default', href: absUrl(buildPath('th', route.view, route.parts)) });
+  seoNode('meta', { property: 'og:type', content: route.view === 'products' ? 'product' : 'website' });
+  seoNode('meta', { property: 'og:title', content: title });
+  seoNode('meta', { property: 'og:description', content: desc });
+  seoNode('meta', { property: 'og:url', content: canonical });
+  seoNode('meta', { property: 'og:image', content: heroImage });
+  seoNode('meta', { property: 'og:locale', content: ogLocale });
+  seoNode('meta', { name: 'twitter:card', content: 'summary_large_image' });
+  seoNode('meta', { name: 'twitter:title', content: title });
+  seoNode('meta', { name: 'twitter:description', content: desc });
+
+  jsonNode('organization', {
+    '@context': 'https://schema.org/',
+    '@type': 'Organization',
+    name: DATA.brand,
+    url: 'https://langxhome.com/',
+    logo: absUrl('/' + DATA.logo.replace(/^\//, '')),
+    email: SITE_CONFIG.contactEmail,
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: SITE_CONFIG.contactAddress,
+      addressLocality: 'กรุงเทพมหานคร',
+      addressCountry: 'TH'
+    }
+  });
+
+  const crumbs = [];
+  crumbs.push({ name: t('nav.home'), item: absUrl(buildPath(route.lang, 'home')) });
+  if (route.view !== 'home') {
+    crumbs.push({ name: t('nav.shop'), item: absUrl(buildPath(route.lang, 'shop')) });
+    if (route.view === 'shop' && route.parts[0]) {
+      crumbs.push({ name: catName(catById(route.parts[0])), item: canonical });
+    }
+    if (route.view === 'products' && product) {
+      const cat = catById(product.category);
+      crumbs.push({ name: catName(cat), item: absUrl(buildPath(route.lang, 'shop', [cat.id])) });
+      crumbs.push({ name: productTitle(product), item: canonical });
+    }
+    if (route.view === 'about') crumbs.push({ name: t('nav.about'), item: canonical });
+    if (route.view === 'contact') crumbs.push({ name: t('nav.contact'), item: canonical });
+  }
+  jsonNode('breadcrumb', {
+    '@context': 'https://schema.org/',
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((c, i) => ({
+      '@type': 'ListItem', position: i + 1, name: c.name, item: c.item
+    }))
+  });
+
+  if (route.view === 'products' && product) {
+    const offer = {
+      '@type': 'Offer',
+      url: canonical,
+      priceCurrency: 'THB',
+      availability: product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/PreOrder',
+      itemCondition: 'https://schema.org/NewCondition'
+    };
+    if (product.price != null) offer.price = product.price;
+    jsonNode('product', {
+      '@context': 'https://schema.org/',
+      '@type': 'Product',
+      name: productTitle(product),
+      alternateName: product.titleTh,
+      image: product.images.slice(0, 3).map(im => absUrl('/' + im.url.replace(/^\//, ''))),
+      description: desc,
+      sku: product.code || product.id,
+      brand: { '@type': 'Brand', name: DATA.brand },
+      category: catName(catById(product.category)),
+      offers: offer
+    });
+  }
+}
+
+function render() {
+  const route = parseLocation();
+  applyStaticI18n();
+  const params = route.params;
+
+  state.shop.cat = route.view === 'shop' && route.parts[0] ? route.parts[0] : 'all';
   state.shop.q = params.get('q') || '';
   state.shop.sort = params.get('sort') || 'default';
 
   let html = '';
-  let title = 'LANGX HOME';
-  if (view === 'shop') { html = renderShop(); title = t('shop.title'); }
-  else if (view === 'product') {
-    const p = byId(parts[1]);
-    if (p) { html = renderProduct(p); title = p.titleTh.slice(0, 60); }
-    else html = '<section class="section"><div class="container"><div class="empty-state"><h3>' +
-      esc(t('detail.notfound')) + '</h3><a class="btn btn-outline btn-sm" href="#/shop" style="margin-top:16px">' +
-      esc(t('detail.back')) + '</a></div></div></section>';
+  let title = '';
+  let product = null;
+
+  if (route.view === 'shop') {
+    html = renderShop();
+    title = route.parts[0]
+      ? catName(catById(route.parts[0])) + ' · ' + t('shop.title')
+      : t('shop.title');
+  } else if (route.view === 'products') {
+    product = byId(route.parts[0]);
+    if (product) {
+      html = renderProduct(product);
+      title = String(productTitle(product) || product.code || 'LANGX HOME').slice(0, 70);
+    } else {
+      title = t('detail.notfound');
+      html = '<section class="section"><div class="container"><div class="empty-state"><h3>' +
+        esc(title) + '</h3><a class="btn btn-outline btn-sm" href="' +
+        esc(buildPath(state.lang, 'shop')) + '" style="margin-top:16px">' +
+        esc(t('detail.back')) + '</a></div></div></section>';
+    }
+  } else if (route.view === 'about') {
+    html = renderAbout(); title = t('nav.about');
+  } else if (route.view === 'contact') {
+    html = renderContact(params); title = t('nav.contact');
+  } else {
+    html = renderHome();
+    title = {
+      th: 'LANGX HOME | เฟอร์นิเจอร์สำหรับบ้าน',
+      en: 'LANGX HOME | Home Furniture',
+      zh: 'LANGX HOME | 泰国家具'
+    }[route.lang] || 'LANGX HOME | HOME FURNITURE';
   }
-  else if (view === 'about') { html = renderAbout(); title = t('nav.about'); }
-  else if (view === 'contact') { html = renderContact(params); title = t('nav.contact'); }
-  else { html = renderHome(); title = 'LANGX HOME | HOME FURNITURE'; }
 
   APP.innerHTML = html;
+  rewriteLinks(document);
   mountIcons(APP);
   document.title = title + ' · LANGX HOME';
-  updateNav(view);
-  if (view === 'shop') renderShopGrid();
-  if (view === 'contact') {
+  applySeoMeta(route, document.title, product);
+  updateNav(route.view);
+  if (route.view === 'shop') renderShopGrid();
+  if (route.view === 'contact') {
     const preset = params.get('item');
     if (preset) { const sel = document.querySelector('#inquiryForm [name="product"]'); if (sel) sel.value = preset; }
     if (state.formDraft) {
@@ -1519,10 +1771,10 @@ function removeFromInquiry(id) {
 function updateShopUrl(patch) {
   Object.assign(state.shop, patch);
   const p = new URLSearchParams();
-  if (state.shop.cat !== 'all') p.set('cat', state.shop.cat);
   if (state.shop.q) p.set('q', state.shop.q);
   if (state.shop.sort !== 'default') p.set('sort', state.shop.sort);
-  history.replaceState(null, '', '#/shop' + (p.toString() ? '?' + p.toString() : ''));
+  const parts = state.shop.cat !== 'all' ? [state.shop.cat] : [];
+  history.replaceState(null, '', buildPath(state.lang, 'shop', parts, p.toString()));
   renderShopGrid();
 }
 
@@ -1619,6 +1871,20 @@ function saveFormDraft() {
 }
 
 function bindEvents() {
+  // 站内链接统一走 History API；静态资源与外部链接保持原生行为
+  document.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest('a[href]');
+    if (!a || a.target || a.hasAttribute('download')) return;
+    const raw = a.getAttribute('href') || '';
+    if (raw.charAt(0) !== '/') return;
+    const url = new URL(raw, location.href);
+    if (url.origin !== location.origin) return;
+    if (url.pathname.indexOf('/assets/') === 0 || url.pathname.indexOf('/data/') === 0) return;
+    e.preventDefault();
+    navigate(url.pathname + url.search);
+  }, true);
+
   // 静态控件
   document.getElementById('menuBtn').addEventListener('click', () => {
     document.getElementById('mobileDrawer').classList.add('open'); showScrim(true);
@@ -1675,6 +1941,7 @@ function bindEvents() {
   });
   document.getElementById('toTop').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
   window.addEventListener('scroll', updateToTop, { passive: true });
+  window.addEventListener('popstate', render);
   window.addEventListener('hashchange', render);
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
@@ -1706,7 +1973,7 @@ function bindEvents() {
       e.preventDefault(); e.stopPropagation();
       const i = Number(thumb.dataset.thumb);
       state.galleryIndex = i;
-      const p = byId((location.hash.match(/^#\/product\/([^?]+)/) || [])[1]);
+      const p = byId(currentRoute.view === 'products' ? currentRoute.parts[0] : null);
       const mi = document.getElementById('mainImage');
       if (p && mi) mi.src = imgOf(p, i).url;
       document.querySelectorAll('#galleryThumbs button').forEach(b => b.classList.toggle('active', Number(b.dataset.thumb) === i));
@@ -1729,7 +1996,7 @@ function bindEvents() {
     }
     if (e.target.closest('#shopReset')) {
       state.shop = { cat: 'all', q: '', sort: 'default' };
-      history.replaceState(null, '', '#/shop');
+      history.replaceState(null, '', buildPath(state.lang, 'shop'));
       const search = document.getElementById('shopSearch'); if (search) search.value = '';
       const sort = document.getElementById('shopSort'); if (sort) sort.value = 'default';
       document.querySelectorAll('.cat-filter input').forEach(r => { r.checked = r.value === 'all'; });
@@ -1763,7 +2030,7 @@ function bindEvents() {
       clearTimeout(searchTimer);
       const v = e.target.value;
       searchTimer = setTimeout(() => {
-        location.hash = '#/shop?q=' + encodeURIComponent(v);
+        navigate(buildPath(state.lang, 'shop', [], 'q=' + encodeURIComponent(v)));
         document.getElementById('searchPanel').classList.remove('open');
       }, 420);
     }
