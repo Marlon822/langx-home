@@ -812,7 +812,13 @@ textarea.field { resize: vertical; min-height: 92px; }
 .cg-faq-item h4 { font-size: 13.5px; color: var(--wood-dark); line-height: 1.6; margin-bottom: 8px; }
 .cg-faq-item p { font-size: 12.5px; line-height: 1.85; color: var(--ink-2); }
 .cg-cta { display: flex; justify-content: center; margin-top: 36px; }
+/* 商品页选购内容：沿用分类页版式，仅新增亮点卡 */
+.pg-highlights { margin: 0 0 30px; padding: 22px 26px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--cream); }
+.pg-highlights h3 { font-size: 17px; color: var(--wood-dark); margin-bottom: 14px; }
+.pg-highlights .cg-list { columns: 2; column-gap: 34px; }
+.product-guide .cg-body { margin-top: 4px; }
 @media (max-width: 900px) {
   .cg-body, .cg-faq-grid { grid-template-columns: 1fr; }
   .cg-block { padding: 20px; }
+  .pg-highlights .cg-list { columns: 1; }
 }

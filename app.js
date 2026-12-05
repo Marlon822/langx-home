@@ -309,6 +309,7 @@ const I18N = {
     "inquiry.text.title": "ข้อความสอบถามสินค้า",
     "lang.menu": "เลือกภาษา",
     "detail.source.desc": "ภาพสินค้าใช้เพื่อประกอบการเลือกชม กรุณายืนยันสี ขนาด และรายละเอียดกับเจ้าหน้าที่ก่อนสั่งซื้อ",
+    "prod.guide.hl": "จุดเด่นของสินค้า",
     "cat.guide.eyebrow": "คู่มือเลือกซื้อ",
     "cat.guide.title": "เลือกเฟอร์นิเจอร์ให้เหมาะกับบ้านคุณ",
     "cat.faq.title": "คำถามที่พบบ่อย",
@@ -548,6 +549,7 @@ const I18N = {
     "inquiry.text.title": "Product enquiry",
     "lang.menu": "Choose language",
     "detail.source.desc": "Product images are for reference. Please confirm colours, sizes and details with our team before ordering.",
+    "prod.guide.hl": "Key highlights",
     "cat.guide.eyebrow": "BUYING GUIDE",
     "cat.guide.title": "How to choose furniture for your home",
     "cat.faq.title": "Frequently asked questions",
@@ -787,6 +789,7 @@ const I18N = {
     "inquiry.text.title": "商品询盘",
     "lang.menu": "选择语言",
     "detail.source.desc": "商品图片供选款参考，颜色、尺寸与细节请在下单前与客服确认",
+    "prod.guide.hl": "商品亮点",
     "cat.guide.eyebrow": "选购指南",
     "cat.guide.title": "如何为你的家挑选家具",
     "cat.faq.title": "常见问题",
@@ -834,8 +837,17 @@ function materialText(p) {
   const m = p.material || {};
   return m[state.lang] || m.th || t('ph.ask');
 }
+function productDoc(p) {
+  if (!p) return null;
+  const all = window.LANGX_PRODUCT_CONTENT || {};
+  const doc = all[p.id];
+  if (!doc) return null;
+  return doc[state.lang] || doc.th || null;
+}
 function productTitle(p) {
   if (!p) return '';
+  const doc = productDoc(p);
+  if (doc && doc.name) return doc.name;
   if (state.lang === 'th') return p.titleTh || p.code || p.id;
   const cat = catName(catById(p.category));
   const code = p.nameCode || p.code || p.id;
@@ -1246,9 +1258,43 @@ function renderShop() {
 /* =======================================================================
    8. 页面：商品详情
    ======================================================================= */
+function renderProductGuide(p) {
+  const doc = productDoc(p);
+  if (!doc) return '';
+  const highlights = (doc.highlights || []).map(x =>
+    '<li class="th">' + esc(x) + '</li>').join('');
+  const secs = (doc.sections || []).map(s => {
+    const pArr = Array.isArray(s.p) ? s.p : (s.p ? [s.p] : []);
+    const paras = pArr.map(x => '<p class="cg-p th">' + esc(x) + '</p>').join('');
+    const list = (s.ul || []).length
+      ? '<ul class="cg-list">' + s.ul.map(x => '<li class="th">' + esc(x) + '</li>').join('') + '</ul>'
+      : '';
+    return '<div class="cg-block reveal"><h3 class="cg-h3 th">' + esc(s.h) + '</h3>' + paras + list + '</div>';
+  }).join('');
+  const faq = (doc.faq || []).map(f =>
+    '<div class="cg-faq-item reveal"><h4 class="th">' + esc(f.q) + '</h4><p class="th">' + esc(f.a) + '</p></div>'
+  ).join('');
+  return '' +
+  '<section class="section category-guide product-guide"><div class="container">' +
+    '<div class="cg-head reveal"><span class="eyebrow">' + esc(t('cat.guide.eyebrow')) + '</span>' +
+      '<h2 class="th">' + esc(doc.name) + '</h2>' +
+      '<p class="cg-lead th">' + esc(doc.lead) + '</p></div>' +
+    (highlights ? '<div class="pg-highlights reveal"><h3 class="th">' + esc(t('prod.guide.hl')) + '</h3>' +
+      '<ul class="cg-list">' + highlights + '</ul></div>' : '') +
+    '<div class="cg-body">' + secs + '</div>' +
+    (faq ? '<div class="cg-faq"><h3 class="th">' + esc(t('cat.faq.title')) + '</h3><div class="cg-faq-grid">' + faq + '</div></div>' : '') +
+    '<div class="cg-cta"><a class="btn btn-primary" href="' + esc(productGuidePath(p)) + '">' +
+      esc(t('cat.guide.cta')) + '<span data-icon="arrowRight"></span></a></div>' +
+  '</div></section>';
+}
+function productGuidePath(p) {
+  return buildPath(state.lang, 'contact', [], 'item=' + encodeURIComponent(p.id));
+}
+
 function renderProduct(p) {
   const c = catById(p.category);
-  const main = esc(p.titleTh);
+  const doc = productDoc(p);
+  const main = esc(productTitle(p));
   const sub = esc(p.nameCode);
   state.galleryIndex = 0;
 
@@ -1328,6 +1374,7 @@ function renderProduct(p) {
         '<a class="btn btn-soft btn-sm" href="#/contact">' + esc(t('ship.cta')) + '</a></div></div>' +
   '</div></div></section>' +
 
+  renderProductGuide(p) +
   (related.length ? '<section class="section related-section"><div class="container">' +
     sectionHead(t('detail.related'), catName(c), '') +
     '<div class="product-grid">' + related.map(productCard).join('') + '</div></div></section>' : '');
@@ -1612,6 +1659,8 @@ const SEO_DESC = {
 
 function seoDescription(route, product) {
   if (route.view === 'products' && product) {
+    const doc = productDoc(product);
+    if (doc && doc.lead) return String(doc.lead).slice(0, 155);
     const price = product.price != null ? ' ' + thb(product.price) : '';
     const cat = catById(product.category);
     return String(productTitle(product) || product.code || 'LANGX HOME').slice(0, 150) + price +
@@ -1734,19 +1783,19 @@ function applySeoMeta(route, title, product) {
     });
   }
 
-  if (route.view === 'shop' && route.parts[0]) {
-    const doc = catContent(route.parts[0]);
-    if (doc && doc.faq && doc.faq.length) {
-      jsonNode('faq', {
-        '@context': 'https://schema.org/',
-        '@type': 'FAQPage',
-        mainEntity: doc.faq.map(f => ({
-          '@type': 'Question',
-          name: f.q,
-          acceptedAnswer: { '@type': 'Answer', text: f.a }
-        }))
-      });
-    }
+  const faqDoc = route.view === 'products' && product
+    ? productDoc(product)
+    : (route.view === 'shop' && route.parts[0] ? catContent(route.parts[0]) : null);
+  if (faqDoc && faqDoc.faq && faqDoc.faq.length) {
+    jsonNode('faq', {
+      '@context': 'https://schema.org/',
+      '@type': 'FAQPage',
+      mainEntity: faqDoc.faq.map(f => ({
+        '@type': 'Question',
+        name: f.q,
+        acceptedAnswer: { '@type': 'Answer', text: f.a }
+      }))
+    });
   }
 }
 
