@@ -786,3 +786,33 @@ textarea.field { resize: vertical; min-height: 92px; }
   /* 小屏顶栏空间有限：只保留地球图标，隐藏下拉箭头，避免整行右溢 */
   .lang-btn span:last-child { display: none; }
 }
+
+/* ===== 分类页选购指南（P2 泰文长文） ===== */
+.category-guide { background: var(--paper); border-top: 1px solid var(--line-2); }
+.cg-head { max-width: 760px; margin-bottom: 38px; }
+.cg-head h2 { font-size: clamp(24px, 3vw, 34px); color: var(--wood-dark); line-height: 1.35; margin-top: 12px; }
+.cg-lead { margin-top: 14px; font-size: 14.5px; line-height: 1.9; color: var(--ink-2); }
+.cg-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 34px; }
+.cg-block { min-width: 0; padding: 24px 26px; background: var(--cream); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.cg-h3 { font-size: 17px; color: var(--wood-dark); line-height: 1.5; margin-bottom: 14px; padding-left: 12px; border-left: 3px solid var(--amber); }
+.cg-p { font-size: 13.5px; line-height: 1.95; color: var(--ink-2); margin-bottom: 12px; }
+.cg-p:last-child { margin-bottom: 0; }
+.cg-list { margin: 14px 0 0; padding-left: 20px; list-style: none; }
+.cg-list li { position: relative; font-size: 13px; line-height: 1.8; color: var(--ink-2); padding: 5px 0 5px 16px; }
+.cg-list li::before { content: ""; position: absolute; left: 0; top: 13px; width: 6px; height: 6px; border-radius: 50%; background: var(--leaf); }
+.cg-table-wrap { margin-top: 16px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.cg-table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 440px; }
+.cg-table th, .cg-table td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.cg-table th { background: var(--cream-2); color: var(--wood-dark); font-weight: 600; white-space: nowrap; }
+.cg-table td { color: var(--ink-2); line-height: 1.7; }
+.cg-faq { margin-top: 44px; }
+.cg-faq > h3 { font-size: 20px; color: var(--wood-dark); margin-bottom: 20px; }
+.cg-faq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; }
+.cg-faq-item { min-width: 0; padding: 18px 20px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--cream); }
+.cg-faq-item h4 { font-size: 13.5px; color: var(--wood-dark); line-height: 1.6; margin-bottom: 8px; }
+.cg-faq-item p { font-size: 12.5px; line-height: 1.85; color: var(--ink-2); }
+.cg-cta { display: flex; justify-content: center; margin-top: 36px; }
+@media (max-width: 900px) {
+  .cg-body, .cg-faq-grid { grid-template-columns: 1fr; }
+  .cg-block { padding: 20px; }
+}

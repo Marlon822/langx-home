@@ -308,7 +308,12 @@ const I18N = {
     "form.channel.ph": "โทร / LINE / อีเมล",
     "inquiry.text.title": "ข้อความสอบถามสินค้า",
     "lang.menu": "เลือกภาษา",
-    "detail.source.desc": "ภาพสินค้าใช้เพื่อประกอบการเลือกชม กรุณายืนยันสี ขนาด และรายละเอียดกับเจ้าหน้าที่ก่อนสั่งซื้อ"
+    "detail.source.desc": "ภาพสินค้าใช้เพื่อประกอบการเลือกชม กรุณายืนยันสี ขนาด และรายละเอียดกับเจ้าหน้าที่ก่อนสั่งซื้อ",
+    "cat.guide.eyebrow": "คู่มือเลือกซื้อ",
+    "cat.guide.title": "เลือกเฟอร์นิเจอร์ให้เหมาะกับบ้านคุณ",
+    "cat.faq.title": "คำถามที่พบบ่อย",
+    "cat.guide.cta": "สอบถามรายละเอียดและจัดส่ง",
+
   },
   en: {
     "topbar": "Prices in Thai baht (฿) · LINE enquiry +66 95 209 6217",
@@ -542,7 +547,12 @@ const I18N = {
     "form.channel.ph": "Phone / LINE / Email",
     "inquiry.text.title": "Product enquiry",
     "lang.menu": "Choose language",
-    "detail.source.desc": "Product images are for reference. Please confirm colours, sizes and details with our team before ordering."
+    "detail.source.desc": "Product images are for reference. Please confirm colours, sizes and details with our team before ordering.",
+    "cat.guide.eyebrow": "BUYING GUIDE",
+    "cat.guide.title": "How to choose furniture for your home",
+    "cat.faq.title": "Frequently asked questions",
+    "cat.guide.cta": "Ask about details and delivery",
+
   },
   zh: {
     "topbar": "价格以泰铢 (฿) 显示 · LINE 咨询 +66 95 209 6217",
@@ -776,7 +786,11 @@ const I18N = {
     "form.channel.ph": "电话 / LINE / 邮箱",
     "inquiry.text.title": "商品询盘",
     "lang.menu": "选择语言",
-    "detail.source.desc": "商品图片供选款参考，颜色、尺寸与细节请在下单前与客服确认"
+    "detail.source.desc": "商品图片供选款参考，颜色、尺寸与细节请在下单前与客服确认",
+    "cat.guide.eyebrow": "选购指南",
+    "cat.guide.title": "如何为你的家挑选家具",
+    "cat.faq.title": "常见问题",
+    "cat.guide.cta": "咨询详情与配送"
   }
 };
 
@@ -810,6 +824,12 @@ function thb(n) { return '฿' + Number(n).toLocaleString('en-US'); }
 function catById(id) { return DATA.categories.find(c => c.id === id) || DATA.categories[0]; }
 function byId(id) { return DATA.products.find(p => p.id === id); }
 function catName(c) { return c[state.lang] || c.th; }
+function catContent(catId) {
+  const all = window.LANGX_CATEGORY_CONTENT || {};
+  const doc = all[catId];
+  if (!doc) return null;
+  return doc[state.lang] || doc.th || null;
+}
 function materialText(p) {
   const m = p.material || {};
   return m[state.lang] || m.th || t('ph.ask');
@@ -1138,6 +1158,41 @@ function renderShopGrid() {
   observeReveals();
 }
 
+function renderCategoryGuide(catId) {
+  const doc = catContent(catId);
+  if (!doc) return '';
+  const secs = (doc.sections || []).map((s, i) => {
+    const pArr = Array.isArray(s.p) ? s.p : (s.p ? [s.p] : []);
+    const uArr = Array.isArray(s.ul) ? s.ul : (s.ul ? [s.ul] : []);
+    const paras = pArr.map(x => '<p class="cg-p th">' + esc(x) + '</p>').join('');
+    const list = uArr.length
+      ? '<ul class="cg-list">' + uArr.map(x => '<li class="th">' + esc(x) + '</li>').join('') + '</ul>'
+      : '';
+    let table = '';
+    if (s.table) {
+      table = '<div class="cg-table-wrap"><table class="cg-table"><thead><tr>' +
+        s.table.head.map(h => '<th class="th">' + esc(h) + '</th>').join('') +
+        '</tr></thead><tbody>' +
+        s.table.rows.map(row => '<tr>' + row.map(cell => '<td class="th">' + esc(cell) + '</td>').join('') + '</tr>').join('') +
+        '</tbody></table></div>';
+    }
+    return '<div class="cg-block reveal"><h3 class="cg-h3 th">' + esc(s.h) + '</h3>' + paras + list + table + '</div>';
+  }).join('');
+  const faq = (doc.faq || []).map(f =>
+    '<div class="cg-faq-item reveal"><h4 class="th">' + esc(f.q) + '</h4><p class="th">' + esc(f.a) + '</p></div>'
+  ).join('');
+  return '' +
+  '<section class="section category-guide"><div class="container">' +
+    '<div class="cg-head reveal"><span class="eyebrow">' + esc(t('cat.guide.eyebrow')) + '</span>' +
+      '<h2 class="th">' + esc(t('cat.guide.title')) + '</h2>' +
+      '<p class="cg-lead th">' + esc(doc.lead) + '</p></div>' +
+    '<div class="cg-body">' + secs + '</div>' +
+    (faq ? '<div class="cg-faq"><h3 class="th">' + esc(t('cat.faq.title')) + '</h3><div class="cg-faq-grid">' + faq + '</div></div>' : '') +
+    '<div class="cg-cta"><a class="btn btn-primary" href="' + esc(buildPath(state.lang, 'contact')) + '">' +
+      esc(t('cat.guide.cta')) + '<span data-icon="arrowRight"></span></a></div>' +
+  '</div></section>';
+}
+
 function renderShop() {
   const catRadios = '<label class="' + (state.shop.cat === 'all' ? 'active' : '') + '">' +
       '<input type="radio" name="shopCat" value="all" ' + (state.shop.cat === 'all' ? 'checked' : '') + '>' +
@@ -1146,11 +1201,16 @@ function renderShop() {
       '<input type="radio" name="shopCat" value="' + esc(c.id) + '" ' + (state.shop.cat === c.id ? 'checked' : '') + '>' +
       esc(catName(c)) + '<span class="cf-count">' + c.count + '</span></label>').join('');
 
+  const curCat = state.shop.cat !== 'all' ? catById(state.shop.cat) : null;
+  const catDoc = curCat ? catContent(curCat.id) : null;
+  const headTitle = curCat ? catName(curCat) : t('shop.title');
+  const headDesc = catDoc ? catDoc.lead : t('shop.desc');
+
   return '' +
   '<section class="page-head"><div class="container">' +
-    breadcrumb([{ label: t('nav.home'), href: '#/' }, { label: t('shop.eyebrow') }]) +
+    breadcrumb([{ label: t('nav.home'), href: buildPath(state.lang, 'home') }, { label: t('shop.eyebrow') }]) +
     '<div class="page-head-row"><div><span class="eyebrow">' + esc(t('shop.eyebrow')) + '</span>' +
-      '<h1 class="th">' + esc(t('shop.title')) + '</h1><p class="th">' + esc(t('shop.desc')) + '</p></div></div>' +
+      '<h1 class="th">' + esc(headTitle) + '</h1><p class="th">' + esc(headDesc) + '</p></div></div>' +
   '</div></section>' +
   '<section class="section tight"><div class="container">' +
     '<button class="btn btn-outline btn-sm mobile-filter-toggle" type="button" id="filterToggle">' +
@@ -1179,7 +1239,8 @@ function renderShop() {
         '<div class="product-grid" id="shopGrid"></div>' +
       '</div>' +
     '</div>' +
-  '</div></section>';
+  '</div></section>' +
+  (curCat ? renderCategoryGuide(curCat.id) : '');
 }
 
 /* =======================================================================
@@ -1533,6 +1594,7 @@ const SEO_DESC = {
     shop: 'เลือกเฟอร์นิเจอร์บ้านจาก LANGX HOME ทั้งเตียงนอน ตู้ข้างเตียง โต๊ะเครื่องแป้ง และเก้าอี้ แสดงราคาเป็นเงินบาท สอบถามรายละเอียดและการจัดส่งได้เลย',
     about: 'ทำความรู้จัก LANGX HOME แบรนด์เฟอร์นิเจอร์บ้านที่ก่อตั้งปี 2000 ด้วยผลิตภัณฑ์ครบทั้งเตียงนอน ตู้ข้างเตียง โต๊ะเครื่องแป้ง และเก้าอี้',
     contact: 'ติดต่อ LANGX HOME เพื่อสอบถามราคา ขนาด วัสดุ และการจัดส่งเฟอร์นิเจอร์ในกรุงเทพมหานคร ผ่าน LINE อีเมล หรือที่อยู่หน้าร้าน'
+
   },
   en: {
     home: 'LANGX HOME home furniture in Thailand: beds, bedside tables, dressing tables and chairs, with THB prices and local LINE support.',
@@ -1556,7 +1618,9 @@ function seoDescription(route, product) {
       ' · ' + (catName(cat) || 'LANGX HOME') + ' · LANGX HOME';
   }
   if (route.view === 'shop' && route.parts[0]) {
-    return catName(catById(route.parts[0])) + ' · ' + SEO_DESC[route.lang].shop;
+    const cat = catById(route.parts[0]);
+    const doc = catContent(cat.id);
+    return doc ? String(doc.lead).slice(0, 155) : catName(cat) + ' · ' + SEO_DESC[route.lang].shop;
   }
   return SEO_DESC[route.lang][route.view] || SEO_DESC[route.lang].home;
 }
@@ -1665,6 +1729,21 @@ function applySeoMeta(route, title, product) {
       category: catName(catById(product.category)),
       offers: offer
     });
+  }
+
+  if (route.view === 'shop' && route.parts[0]) {
+    const doc = catContent(route.parts[0]);
+    if (doc && doc.faq && doc.faq.length) {
+      jsonNode('faq', {
+        '@context': 'https://schema.org/',
+        '@type': 'FAQPage',
+        mainEntity: doc.faq.map(f => ({
+          '@type': 'Question',
+          name: f.q,
+          acceptedAnswer: { '@type': 'Answer', text: f.a }
+        }))
+      });
+    }
   }
 }
 
