@@ -26,7 +26,7 @@ const SITE_CONFIG = {
   shippingTime: '',        // 配送时效（未提供，需客服确认）
   installation: '',        // 安装服务（未提供，需客服确认）
   inquiryEndpoint: 'https://formsubmit.co/ajax/langxong@outlook.com',
-  ga4Id: ''                // 填入 G-XXXXXXXXXX 后自动加载 GA4 并上报询盘事件
+  ga4Id: 'G-8NN5RHL0KW'    // GA4 衡量 ID
 };
 
 /* =======================================================================
