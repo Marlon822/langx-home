@@ -1644,6 +1644,9 @@ function jsonNode(name, data) {
 
 function applySeoMeta(route, title, product) {
   document.querySelectorAll('[data-seo]').forEach(el => el.remove());
+  // index.html 里有一条无标记的初始 description，先接管它，避免与动态 description 并存导致爬虫读到旧文案
+  const baseDesc = document.head.querySelector('meta[name="description"]:not([data-seo])');
+  if (baseDesc) baseDesc.remove();
   const desc = seoDescription(route, product);
   const canonical = absUrl(location.pathname);
   const ogLocale = { th: 'th_TH', en: 'en_US', zh: 'zh_CN' }[route.lang] || 'th_TH';
